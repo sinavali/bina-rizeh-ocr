@@ -14,10 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.بایگانی
-import androidx.compose.material.icons.filled.حذف
-import androidx.compose.material.icons.filled.Documentاسکنner
-import androidx.compose.material.icons.filled.ویرایش
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -258,6 +258,7 @@ private fun BinaApp() {
                                         }
                                     ) { Text(if (ocrRunning) "در حال بازشناسی…" else "شروع بازشناسی متن") }
                                     if (!selectedModel.startsWith("میکروسکوپی")) Text("این مدل هنوز موتور اجرایی اندروید ندارد. از بخش مدل‌ها، میکروسکوپی را انتخاب کنید.", style = MaterialTheme.typography.bodySmall)
+                                    else if (!selectedModel.startsWith("میکروسکوپی")) Text("این مدل هنوز موتور اجرایی اندروید ندارد. از بخش مدل‌ها، میکروسکوپی را انتخاب کنید.", style = MaterialTheme.typography.bodySmall)
                                     else if (!installed) Text("برای شروع، ابتدا مدل میکروسکوپی را از بخش مدل‌ها دریافت کنید.", style = MaterialTheme.typography.bodySmall)
                                     OutlinedButton(
                                         onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
@@ -332,7 +333,7 @@ private fun BinaApp() {
                                 Column(Modifier.weight(1f)) {
                                     Text(model, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        if (model.startsWith("میکروسکوپی")) "موتور LiteRT · آمادهٔ دریافت و اجرا" else "نسخهٔ اندروید هنوز آماده نیست",
+                                        if (model.startsWith("میکروسکوپی")) "موتور بومی LiteRT · آمادهٔ دریافت و اجرا" else "به‌زودی · موتور اندروید هنوز پیاده‌سازی نشده است",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
