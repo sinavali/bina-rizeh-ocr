@@ -3,6 +3,7 @@ package app.bina.ocr
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -256,7 +257,9 @@ private fun BinaApp() {
                                                         selectedTab = 3
                                                         snackbar.showSnackbar("${result.lines.size} سطر با موتور ${if (result.detector == "main") "اصلی" else "چاپی"} بازشناسی شد.")
                                                     } catch (error: Exception) {
-                                                        snackbar.showSnackbar("بازشناسی متن انجام نشد. دوباره تلاش کنید یا فایل دیگری انتخاب کنید.")
+                                                        Log.e("BinaOCR", "Microscopy OCR inference failed", error)
+                                                        val detail = error.message?.take(120)
+                                                        snackbar.showSnackbar(if (detail.isNullOrBlank()) "بازشناسی متن انجام نشد. گزارش خطا در گزارش تشخیصی ثبت شد." else "بازشناسی انجام نشد: $detail")
                                                     } finally {
                                                         ocrRunning = false
                                                     }
@@ -265,7 +268,6 @@ private fun BinaApp() {
                                         }
                                     ) { Text(if (ocrRunning) "در حال بازشناسی…" else "شروع بازشناسی متن") }
                                     if (!selectedModel.startsWith("میکروسکوپی")) Text("این مدل هنوز موتور اجرایی اندروید ندارد. از بخش مدل‌ها، میکروسکوپی را انتخاب کنید.", style = MaterialTheme.typography.bodySmall)
-                                    else if (!selectedModel.startsWith("میکروسکوپی")) Text("این مدل هنوز موتور اجرایی اندروید ندارد. از بخش مدل‌ها، میکروسکوپی را انتخاب کنید.", style = MaterialTheme.typography.bodySmall)
                                     else if (!installed) Text("برای شروع، ابتدا مدل میکروسکوپی را از بخش مدل‌ها دریافت کنید.", style = MaterialTheme.typography.bodySmall)
                                     OutlinedButton(
                                         onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
