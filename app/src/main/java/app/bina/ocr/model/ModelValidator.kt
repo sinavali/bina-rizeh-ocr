@@ -1,0 +1,61 @@
+package app.bina.ocr.model
+
+import android.content.Context
+import org.json.JSONObject
+import org.tensorflow.lite.DataType
+import org.tensorflow.lite.Interpreter
+import java.io.File
+
+/** Verifies downloaded LiteRT files are readable and expose the expected tensors. */
+object ModelValidator {
+    fun validate(context: Context, modelDirectory: File) {
+        val readerFile = File(modelDirectory, "reader.tflite")
+        val mainDetectorFile = File(modelDirectory, "det_main.tflite")
+        val printDetectorFile = File(modelDirectory, "det_print.tflite")
+        val vocabularyFile = File(modelDirectory, "vocab.json")
+        listOf(readerFile, mainDetectorFile, printDetectorFile, vocabularyFile).forEach {
+            check(it.isFile && it.length() > 0) { "Missing model asset: ${it.name}" }
+        }
+
+        val options = Interpreter.Options().setNumThreads(2)
+        Interpreter(mainDetectorFile, options).use { interpreter ->
+            val input = interpreter.getInputTensor(0)
+            val output = interpreter.getOutputTensor(0)
+            check(input.dataType() == DataType.FLOAT32 && input.shape().size == 4 && input.shape()[3] == 3) {
+                "Unexpected main detector input tensor"
+            }
+            check(output.dataType() == DataType.FLOAT32 && output.shape().size == 4 && output.shape()[3] == 1) {
+                "Unexpected main detector output tensor"
+            }
+        }
+        Interpreter(printDetectorFile, options).use { interpreter ->
+            val input = interpreter.getInputTensor(0)
+            val output = interpreter.getOutputTensor(0)
+            check(input.dataType() == DataType.FLOAT32 && input.shape().size == 4 && input.shape()[3] == 3) {
+                "Unexpected print detector input tensor"
+            }
+            check(output.dataType() == DataType.FLOAT32 && output.shape().size == 4 && output.shape()[3] == 1) {
+                "Unexpected print detector output tensor"
+            }
+        }
+        Interpreter(readerFile, options).use { interpreter ->
+            val signatures = interpreter.signatureKeys
+            listOf("w256", "w512", "w1024", "w2048", "w4096").forEach { key ->
+                check(key in signatures) { "Reader signature missing: $key" }
+                val runner = interpreter.getSignatureRunner(key)
+                val image = runner.getInputTensor("args_0")
+                val width = runner.getInputTensor("args_1")
+                check(image.dataType() == DataType.FLOAT32 && image.shape().contentEquals(
+                    intArrayOf(1, 1, 64, key.removePrefix("w").toInt())
+                )) { "Unexpected reader input for $key" }
+                check(width.dataType() == DataType.INT32 && width.shape().contentEquals(intArrayOf(1))) {
+                    "Unexpected width input for $key"
+                }
+            }
+        }
+        val vocabulary = JSONObject(vocabularyFile.readText())
+        check(vocabulary.optJSONArray("chars")?.length() ?: 0 > 0) {
+            "Vocabulary does not contain a chars array"
+        }
+    }
+}
