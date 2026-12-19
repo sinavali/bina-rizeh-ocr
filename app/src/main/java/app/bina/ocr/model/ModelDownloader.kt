@@ -102,6 +102,8 @@ class ModelDownloader(private val context: Context) {
         check(model.artifacts.all { File(dir, it.fileName).let { file -> file.isFile && file.length() > 0 } }) {
             "Model installation is incomplete"
         }
+        // Validate every LiteRT file before marking the model as installed.
+        ModelValidator.validate(context, dir)
         val marker = File(dir, ".complete")
         marker.writeText(model.revision)
         check(marker.readText() == model.revision) { "Could not verify model installation marker" }

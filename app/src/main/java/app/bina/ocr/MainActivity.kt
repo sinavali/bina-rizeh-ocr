@@ -32,7 +32,6 @@ import app.bina.ocr.archive.ArchiveStore
 import app.bina.ocr.export.DocumentExporter
 import app.bina.ocr.documents.DocumentRenderer
 import app.bina.ocr.model.ModelDownloader
-import app.bina.ocr.model.ModelValidator
 import app.bina.ocr.model.MicroscopyOcrEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -352,7 +351,6 @@ private fun BinaApp() {
                                         if (total > 0) progress = (done.toFloat() / total).coerceIn(0f, 1f)
                                         progressLabel = "$file · ${done / (1024 * 1024)} MB"
                                     }
-                                    ModelValidator.validate(context, modelDirectory)
                                     installed = true
                                     snackbar.showSnackbar("Microscopy model downloaded and validated.")
                                 } catch (error: Exception) {
@@ -371,14 +369,14 @@ private fun BinaApp() {
                 ) {
                     Text(editorTitle, style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "OCR engine integration is pending. This editor supports manual text entry and later correction.",
+                        "Review and correct the locally recognized text before saving it to your archive.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
                         value = editorText,
                         onValueChange = { editorText = it },
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        placeholder = { Text("Text will appear here after OCR…") },
+                        placeholder = { Text("Recognized text appears here, ready for correction…") },
                         minLines = 8
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
