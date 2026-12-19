@@ -7,9 +7,8 @@
       "repository": "Reza2kn/Bina-0.4-Rizeh",
       "revision": "d1b625e15925f794d2f3b3f6ed4590f44e850da2",
       "runtime": "python-reference",
-      "license": "Bina-0.4-Rizeh license",
       "androidReady": false,
-      "note": "Full page pipeline depends on Surya layout, detector and specialist readers; not a native Android package."
+      "note": "Upstream Python pipeline; complete native Android inference port is not implemented."
     },
     {
       "id": "koochik",
@@ -17,24 +16,24 @@
       "repository": "Reza2kn/Bina-0.4-Koochik",
       "revision": "0ee04d1b6d5ef8837b38148840590833fa43e992",
       "runtime": "python-reference",
-      "license": "Upstream repository license",
       "androidReady": false,
-      "note": "Upstream Python pipeline; native Android runtime integration remains required."
+      "note": "Upstream Python pipeline; complete native Android inference port is not implemented."
     },
     {
       "id": "microscopy",
-      "name": "Microscopy · LiteRT",
+      "name": "Microscopy LiteRT",
       "repository": "Reza2kn/Bina-0.4-Microscopy-LiteRT",
       "revision": "89989479f5c0652ae40c7472e730711de2d433f0",
-      "runtime": "litert",
+      "runtime": "tensorflow-lite",
       "license": "CC-BY-NC-4.0",
-      "androidReady": true,
-      "files": [
-        {"name":"reader.tflite","bytes":34603008},
-        {"name":"det_main.tflite","bytes":3460300},
-        {"name":"det_print.tflite","bytes":3460300},
-        {"name":"vocab.json","bytes":65536}
-      ]
+      "androidReady": false,
+      "artifacts": [
+        "reader.tflite",
+        "det_main.tflite",
+        "det_print.tflite",
+        "vocab.json"
+      ],
+      "note": "Pinned model files can be downloaded. The page detection, crop, ordering and CTC decode pipeline is not yet ported or validated on Android."
     }
   ]
 }
