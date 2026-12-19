@@ -31,7 +31,7 @@ class ModelDownloader(private val context: Context) {
     fun isInstalled(model: Model): Boolean {
         val dir = directory(model)
         val marker = File(dir, ".complete")
-        return marker.isFile && marker.readText() == model.revision &&
+        return marker.isFile && marker.readText() == "${model.revision}:validated-v2" &&
             model.artifacts.all { artifact ->
                 File(dir, artifact.fileName).let { it.isFile && it.length() > 0 }
             }
@@ -105,7 +105,7 @@ class ModelDownloader(private val context: Context) {
         // Validate every LiteRT file before marking the model as installed.
         ModelValidator.validate(context, dir)
         val marker = File(dir, ".complete")
-        marker.writeText(model.revision)
+        marker.writeText("${model.revision}:validated-v2")
         check(marker.readText() == model.revision) { "Could not verify model installation marker" }
         dir
     }

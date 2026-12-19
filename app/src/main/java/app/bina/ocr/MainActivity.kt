@@ -14,10 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.بایگانی
+import androidx.compose.material.icons.filled.حذف
+import androidx.compose.material.icons.filled.Documentاسکنner
+import androidx.compose.material.icons.filled.ویرایش
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,8 +27,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import app.bina.ocr.archive.ArchiveEntry
-import app.bina.ocr.archive.ArchiveStore
+import app.bina.ocr.archive.بایگانیEntry
+import app.bina.ocr.archive.بایگانیStore
 import app.bina.ocr.export.DocumentExporter
 import app.bina.ocr.documents.DocumentRenderer
 import app.bina.ocr.model.ModelDownloader
@@ -45,25 +45,25 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class ScanItem(val uri: Uri, val name: String, val kind: String)
+private data class اسکنItem(val uri: Uri, val name: String, val kind: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BinaApp() {
     val context = LocalContext.current
     val downloader = remember(context) { ModelDownloader(context) }
-    val archiveStore = remember(context) { ArchiveStore(context) }
+    val archiveStore = remember(context) { بایگانیStore(context) }
     val documentRenderer = remember(context) { DocumentRenderer(context.contentResolver) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var selectedModel by remember { mutableStateOf("Microscopy · LiteRT") }
+    var selectedModel by remember { mutableStateOf("میکروسکوپی · LiteRT") }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var currentDocument by remember { mutableStateOf<ScanItem?>(null) }
+    var currentDocument by remember { mutableStateOf<اسکنItem?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var pdfPageCount by remember { mutableIntStateOf(0) }
     var pdfPageIndex by remember { mutableIntStateOf(0) }
     var archiveEntries by remember { mutableStateOf(archiveStore.list()) }
-    var editingEntry by remember { mutableStateOf<ArchiveEntry?>(null) }
+    var editingEntry by remember { mutableStateOf<بایگانیEntry?>(null) }
     var editorText by remember { mutableStateOf("") }
     var editorTitle by remember { mutableStateOf("") }
     var downloading by remember { mutableStateOf(false) }
@@ -71,7 +71,7 @@ private fun BinaApp() {
     var installed by remember { mutableStateOf(downloader.isInstalled(ModelDownloader.MICROSCOPY)) }
     var progress by remember { mutableFloatStateOf(0f) }
     var progressLabel by remember { mutableStateOf("") }
-    var exportEntry by remember { mutableStateOf<ArchiveEntry?>(null) }
+    var exportEntry by remember { mutableStateOf<بایگانیEntry?>(null) }
 
     val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -87,7 +87,7 @@ private fun BinaApp() {
             }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Document"
             val mimeType = context.contentResolver.getType(uri)
             val isPdf = mimeType == "application/pdf" || displayName.endsWith(".pdf", ignoreCase = true)
-            val selected = ScanItem(
+            val selected = اسکنItem(
                 uri,
                 displayName,
                 if (isPdf) "pdf" else mimeType?.substringAfter('/') ?: displayName.substringAfterLast('.', "image")
@@ -128,7 +128,7 @@ private fun BinaApp() {
             context.contentResolver.openOutputStream(uri)?.use {
                 DocumentExporter.docx(entry, it)
             } ?: error("Cannot open destination")
-        }.onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "DOCX export failed") } }
+        }.onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "Word export failed") } }
     }
 
     MaterialTheme(colorScheme = lightColorScheme()) {
@@ -137,13 +137,13 @@ private fun BinaApp() {
                 TopAppBar(
                     title = {
                         Column {
-                            Text(if (selectedTab == 3) "Text editor" else "Bina OCR")
-                            Text("Persian document reader", style = MaterialTheme.typography.labelSmall)
+                            Text(if (selectedTab == 3) "ویرایش متن" else "Bina OCR")
+                            Text("استخراج متن فارسی از تصویر و PDF", style = MaterialTheme.typography.labelSmall)
                         }
                     },
                     actions = {
                         if (selectedTab != 3) IconButton(onClick = { selectedTab = 1 }) {
-                            Icon(Icons.Default.Archive, "Archive")
+                            Icon(Icons.Default.بایگانی, "بایگانی")
                         }
                     }
                 )
@@ -151,9 +151,9 @@ private fun BinaApp() {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.DocumentScanner, null) }, label = { Text("Scan") })
-                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Archive, null) }, label = { Text("Archive") })
-                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Models") })
+                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Documentاسکنner, null) }, label = { Text("اسکن") })
+                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.بایگانی, null) }, label = { Text("بایگانی") })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("مدل‌ها") })
                 }
             }
         ) { padding ->
@@ -164,15 +164,15 @@ private fun BinaApp() {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
-                        Text("New scan", style = MaterialTheme.typography.headlineMedium)
-                        Text("Import a photo or PDF. Documents stay on this device.", style = MaterialTheme.typography.bodyMedium)
+                        Text("اسکن تازه", style = MaterialTheme.typography.headlineMedium)
+                        Text("تصویر یا فایل PDF را انتخاب کنید. پردازش اسناد روی همین دستگاه انجام می‌شود.", style = MaterialTheme.typography.bodyMedium)
                     }
                     item {
                         Card {
                             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Selected model", style = MaterialTheme.typography.titleMedium)
+                                Text("مدل انتخاب‌شده", style = MaterialTheme.typography.titleMedium)
                                 Text(selectedModel, style = MaterialTheme.typography.bodyLarge)
-                                Text(if (installed) "Microscopy model installed" else "Download the model once to use it offline.", style = MaterialTheme.typography.bodySmall)
+                                Text(if (installed) "مدل میکروسکوپی نصب و آمادهٔ اجراست." else "برای استفادهٔ آفلاین، مدل را یک‌بار دریافت کنید.", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -183,7 +183,7 @@ private fun BinaApp() {
                         ) {
                             Icon(Icons.Default.Add, null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Choose image or PDF")
+                            Text("انتخاب تصویر یا PDF")
                         }
                     }
                     currentDocument?.let { doc ->
@@ -195,7 +195,7 @@ private fun BinaApp() {
                                     previewBitmap?.let { bitmap ->
                                         Image(
                                             bitmap = bitmap.asImageBitmap(),
-                                            contentDescription = "Selected document preview",
+                                            contentDescription = "پیش‌نمایش سند انتخاب‌شده",
                                             modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                                             contentScale = ContentScale.Fit
                                         )
@@ -211,7 +211,7 @@ private fun BinaApp() {
                                                         previewBitmap = documentRenderer.renderPdfPage(doc.uri, next)
                                                     }
                                                 }
-                                            ) { Text("Previous") }
+                                            ) { Text("قبلی") }
                                             Text("Page ${pdfPageIndex + 1} of $pdfPageCount", style = MaterialTheme.typography.labelMedium)
                                             TextButton(
                                                 enabled = pdfPageIndex < pdfPageCount - 1,
@@ -222,7 +222,7 @@ private fun BinaApp() {
                                                         previewBitmap = documentRenderer.renderPdfPage(doc.uri, next)
                                                     }
                                                 }
-                                            ) { Text("Next") }
+                                            ) { Text("بعدی") }
                                         }
                                     }
                                     Button(
@@ -246,30 +246,30 @@ private fun BinaApp() {
                                                         selectedTab = 3
                                                         snackbar.showSnackbar("Recognized " + result.lines.size + " lines with " + result.detector + " detector.")
                                                     } catch (error: Exception) {
-                                                        snackbar.showSnackbar(error.message ?: "OCR failed.")
+                                                        snackbar.showSnackbar(error.message ?: "بازشناسی متن انجام نشد. مدل و فایل انتخاب‌شده را بررسی کنید.")
                                                     } finally {
                                                         ocrRunning = false
                                                     }
                                                 }
                                             }
                                         }
-                                    ) { Text(if (ocrRunning) "Recognizing…" else "Run OCR") }
-                                    if (!installed) Text("Download Microscopy in Models before running OCR.", style = MaterialTheme.typography.bodySmall)
+                                    ) { Text(if (ocrRunning) "در حال بازشناسی…" else "شروع بازشناسی متن") }
+                                    if (!installed) Text("Download Microscopy in مدل‌ها before running OCR.", style = MaterialTheme.typography.bodySmall)
                                     OutlinedButton(
                                         onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Icon(Icons.Default.Edit, null)
+                                        Icon(Icons.Default.ویرایش, null)
                                         Spacer(Modifier.width(8.dp))
-                                        Text("Open text editor")
+                                        Text("باز کردن ویرایشگر متن")
                                     }
                                 }
                             }
                         }
                     }
                     item {
-                        Text("Recent documents", style = MaterialTheme.typography.titleLarge)
-                        if (archiveEntries.isEmpty()) Text("Completed scans will appear here.", style = MaterialTheme.typography.bodyMedium)
+                        Text("اسناد اخیر", style = MaterialTheme.typography.titleLarge)
+                        if (archiveEntries.isEmpty()) Text("اسناد ذخیره‌شده در این بخش نمایش داده می‌شوند.", style = MaterialTheme.typography.bodyMedium)
                         else archiveEntries.take(3).forEach { entry ->
                             TextButton(onClick = {
                                 editingEntry = entry
@@ -285,8 +285,8 @@ private fun BinaApp() {
                     contentPadding = PaddingValues(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item { Text("Archive", style = MaterialTheme.typography.headlineMedium) }
-                    if (archiveEntries.isEmpty()) item { Text("No saved documents yet.") }
+                    item { Text("بایگانی", style = MaterialTheme.typography.headlineMedium) }
+                    if (archiveEntries.isEmpty()) item { Text("هنوز سندی ذخیره نشده است.") }
                     items(archiveEntries, key = { it.id }) { entry ->
                         Card {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -299,7 +299,7 @@ private fun BinaApp() {
                                         editorTitle = entry.title
                                         editorText = entry.text
                                         selectedTab = 3
-                                    }) { Text("Edit") }
+                                    }) { Text("ویرایش") }
                                     TextButton(onClick = {
                                         exportEntry = entry
                                         saveMarkdown.launch("${entry.title}.md")
@@ -307,19 +307,19 @@ private fun BinaApp() {
                                     TextButton(onClick = {
                                         exportEntry = entry
                                         saveDocx.launch("${entry.title}.docx")
-                                    }) { Text("DOCX") }
+                                    }) { Text("Word") }
                                     IconButton(onClick = {
                                         archiveStore.delete(entry.id)
                                         archiveEntries = archiveStore.list()
-                                    }) { Icon(Icons.Default.Delete, "Delete") }
+                                    }) { Icon(Icons.Default.حذف, "حذف") }
                                 }
                             }
                         }
                     }
                 }
                 2 -> Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Model library", style = MaterialTheme.typography.headlineMedium)
-                    listOf("Rizeh", "Koochik", "Microscopy · LiteRT").forEach { model ->
+                    Text("کتابخانهٔ مدل‌ها", style = MaterialTheme.typography.headlineMedium)
+                    listOf("ریزه", "کوچک", "Microscopy · LiteRT").forEach { model ->
                         Card(onClick = { selectedModel = model }) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = selectedModel == model, onClick = { selectedModel = model })
@@ -327,14 +327,14 @@ private fun BinaApp() {
                                 Column(Modifier.weight(1f)) {
                                     Text(model, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        if (model.startsWith("Microscopy")) "LiteRT · model download available" else "Python reference · Android port pending",
+                                        if (model.startsWith("Microscopy")) "موتور LiteRT · آمادهٔ دریافت و اجرا" else "نسخهٔ اندروید هنوز آماده نیست",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }
                         }
                     }
-                    Text(if (installed) "Microscopy is installed and available offline." else "Microscopy model files are downloaded from the pinned Hugging Face revision.", style = MaterialTheme.typography.bodySmall)
+                    Text(if (installed) "مدل میکروسکوپی نصب شده و به‌صورت آفلاین در دسترس است." else "فایل‌های مدل از نسخهٔ ثابت‌شدهٔ مخزن دریافت می‌شوند.", style = MaterialTheme.typography.bodySmall)
                     if (downloading) {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                         Text(progressLabel, style = MaterialTheme.typography.labelSmall)
@@ -352,16 +352,16 @@ private fun BinaApp() {
                                         progressLabel = "$file · ${done / (1024 * 1024)} MB"
                                     }
                                     installed = true
-                                    snackbar.showSnackbar("Microscopy model downloaded and validated.")
+                                    snackbar.showSnackbar("مدل میکروسکوپی دریافت و اعتبارسنجی شد.")
                                 } catch (error: Exception) {
-                                    snackbar.showSnackbar(error.message ?: "Model download failed.")
+                                    snackbar.showSnackbar(error.message ?: "دریافت مدل ناموفق بود. اتصال اینترنت و فضای ذخیره‌سازی را بررسی کنید.")
                                 } finally {
                                     downloading = false
                                 }
                             }
                         }
-                    ) { Text(if (installed) "Model installed" else if (downloading) "Downloading…" else "Download Microscopy model") }
-                    Text("Rizeh and Koochik need native runtime ports before they can run on Android.", style = MaterialTheme.typography.bodySmall)
+                    ) { Text(if (installed) "مدل نصب شده است" else if (downloading) "در حال دریافت…" else "دریافت مدل میکروسکوپی") }
+                    Text("ریزه and کوچک need native runtime ports before they can run on Android.", style = MaterialTheme.typography.bodySmall)
                 }
                 else -> Column(
                     Modifier.fillMaxSize().padding(padding).padding(20.dp),
@@ -369,25 +369,25 @@ private fun BinaApp() {
                 ) {
                     Text(editorTitle, style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Review and correct the locally recognized text before saving it to your archive.",
+                        "متن استخراج‌شده را بازبینی و اصلاح کنید؛ سپس آن را در بایگانی ذخیره کنید.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
                         value = editorText,
                         onValueChange = { editorText = it },
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        placeholder = { Text("Recognized text appears here, ready for correction…") },
+                        placeholder = { Text("متن بازشناسی‌شده پس از اجرا در این قسمت نمایش داده می‌شود…") },
                         minLines = 8
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { selectedTab = 0 }, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                        OutlinedButton(onClick = { selectedTab = 0 }, modifier = Modifier.weight(1f)) { Text("بازگشت") }
                         Button(
                             enabled = editorText.isNotBlank(),
                             onClick = {
                                 val existing = editingEntry
                                 val saved = if (existing == null) {
                                     archiveStore.create(
-                                        editorTitle.ifBlank { "Untitled" },
+                                        editorTitle.ifBlank { "بدون عنوان" },
                                         currentDocument?.uri?.toString().orEmpty(),
                                         editorText,
                                         selectedModel
@@ -397,11 +397,11 @@ private fun BinaApp() {
                                 }
                                 archiveEntries = archiveStore.list()
                                 editingEntry = saved
-                                scope.launch { snackbar.showSnackbar("Saved to this device.") }
+                                scope.launch { snackbar.showSnackbar("سند روی دستگاه ذخیره شد.") }
                                 selectedTab = 1
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text("Save to archive") }
+                        ) { Text("ذخیره در بایگانی") }
                     }
                 }
             }

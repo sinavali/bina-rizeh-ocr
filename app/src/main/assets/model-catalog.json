@@ -3,7 +3,7 @@
   "models": [
     {
       "id": "rizeh",
-      "name": "Rizeh",
+      "name": "ریزه",
       "repository": "Reza2kn/Bina-0.4-Rizeh",
       "revision": "d1b625e15925f794d2f3b3f6ed4590f44e850da2",
       "runtime": "python-reference",
@@ -12,7 +12,7 @@
     },
     {
       "id": "koochik",
-      "name": "Koochik",
+      "name": "کوچک",
       "repository": "Reza2kn/Bina-0.4-Koochik",
       "revision": "0ee04d1b6d5ef8837b38148840590833fa43e992",
       "runtime": "python-reference",
@@ -21,19 +21,19 @@
     },
     {
       "id": "microscopy",
-      "name": "Microscopy LiteRT",
+      "name": "میکروسکوپی · LiteRT",
       "repository": "Reza2kn/Bina-0.4-Microscopy-LiteRT",
       "revision": "89989479f5c0652ae40c7472e730711de2d433f0",
       "runtime": "tensorflow-lite",
       "license": "CC-BY-NC-4.0",
-      "androidReady": false,
+      "androidReady": true,
       "artifacts": [
         "reader.tflite",
         "det_main.tflite",
         "det_print.tflite",
         "vocab.json"
       ],
-      "note": "Pinned model files can be downloaded. The page detection, crop, ordering and CTC decode pipeline is not yet ported or validated on Android."
+      "note": "موتور اولیهٔ بومی اندروید پیاده‌سازی شده است؛ دقت و هم‌ارزی با مرجع هنوز روی دستگاه واقعی اعتبارسنجی نشده است."
     }
   ]
 }
