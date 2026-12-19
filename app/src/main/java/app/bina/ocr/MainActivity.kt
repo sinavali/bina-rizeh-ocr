@@ -1,11 +1,13 @@
 package app.bina.ocr
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,11 +22,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.bina.ocr.archive.ArchiveEntry
 import app.bina.ocr.archive.ArchiveStore
 import app.bina.ocr.export.DocumentExporter
+import app.bina.ocr.documents.DocumentRenderer
 import app.bina.ocr.model.ModelDownloader
 import app.bina.ocr.model.ModelValidator
 import kotlinx.coroutines.launch
@@ -44,11 +49,15 @@ private fun BinaApp() {
     val context = LocalContext.current
     val downloader = remember(context) { ModelDownloader(context) }
     val archiveStore = remember(context) { ArchiveStore(context) }
+    val documentRenderer = remember(context) { DocumentRenderer(context.contentResolver) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var selectedModel by remember { mutableStateOf("Microscopy · LiteRT") }
     var selectedTab by remember { mutableIntStateOf(0) }
     var currentDocument by remember { mutableStateOf<ScanItem?>(null) }
+    var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var pdfPageCount by remember { mutableIntStateOf(0) }
+    var pdfPageIndex by remember { mutableIntStateOf(0) }
     var archiveEntries by remember { mutableStateOf(archiveStore.list()) }
     var editingEntry by remember { mutableStateOf<ArchiveEntry?>(null) }
     var editorText by remember { mutableStateOf("") }
@@ -66,14 +75,31 @@ private fun BinaApp() {
                     uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            currentDocument = ScanItem(
+            val selected = ScanItem(
                 uri,
                 uri.lastPathSegment?.substringAfterLast('/') ?: "Document",
                 uri.lastPathSegment?.substringAfterLast('.', "file") ?: "file"
             )
+            currentDocument = selected
             editingEntry = null
-            editorTitle = currentDocument?.name ?: "Untitled"
+            editorTitle = selected.name
             editorText = ""
+            previewBitmap = null
+            pdfPageIndex = 0
+            scope.launch {
+                try {
+                    pdfPageCount = if (selected.kind.equals("pdf", ignoreCase = true)) {
+                        documentRenderer.pdfPageCount(uri)
+                    } else 1
+                    previewBitmap = if (selected.kind.equals("pdf", ignoreCase = true)) {
+                        if (pdfPageCount > 0) documentRenderer.renderPdfPage(uri, 0) else null
+                    } else {
+                        documentRenderer.renderImage(uri)
+                    }
+                } catch (error: Exception) {
+                    snackbar.showSnackbar(error.message ?: "Could not preview document")
+                }
+            }
         }
     }
     val saveMarkdown = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
@@ -154,6 +180,39 @@ private fun BinaApp() {
                                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(doc.name, style = MaterialTheme.typography.titleMedium)
                                     Text(doc.kind.uppercase(), style = MaterialTheme.typography.labelSmall)
+                                    previewBitmap?.let { bitmap ->
+                                        Image(
+                                            bitmap = bitmap.asImageBitmap(),
+                                            contentDescription = "Selected document preview",
+                                            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    }
+                                    if (doc.kind.equals("pdf", ignoreCase = true) && pdfPageCount > 1) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(
+                                                enabled = pdfPageIndex > 0,
+                                                onClick = {
+                                                    val next = pdfPageIndex - 1
+                                                    pdfPageIndex = next
+                                                    scope.launch {
+                                                        previewBitmap = documentRenderer.renderPdfPage(doc.uri, next)
+                                                    }
+                                                }
+                                            ) { Text("Previous") }
+                                            Text("Page ${pdfPageIndex + 1} of $pdfPageCount", style = MaterialTheme.typography.labelMedium)
+                                            TextButton(
+                                                enabled = pdfPageIndex < pdfPageCount - 1,
+                                                onClick = {
+                                                    val next = pdfPageIndex + 1
+                                                    pdfPageIndex = next
+                                                    scope.launch {
+                                                        previewBitmap = documentRenderer.renderPdfPage(doc.uri, next)
+                                                    }
+                                                }
+                                            ) { Text("Next") }
+                                        }
+                                    }
                                     Text("OCR inference is not enabled yet. You can prepare or correct text manually.", style = MaterialTheme.typography.bodyMedium)
                                     OutlinedButton(
                                         onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
