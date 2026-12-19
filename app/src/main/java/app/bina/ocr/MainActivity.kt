@@ -63,6 +63,7 @@ private fun BinaApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var currentDocument by remember { mutableStateOf<ScanItem?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var previewLoading by remember { mutableStateOf(false) }
     var pdfPageCount by remember { mutableIntStateOf(0) }
     var pdfPageIndex by remember { mutableIntStateOf(0) }
     var archiveEntries by remember { mutableStateOf(archiveStore.list()) }
@@ -100,6 +101,7 @@ private fun BinaApp() {
             editorTitle = selected.name
             editorText = ""
             previewBitmap = null
+            previewLoading = true
             pdfPageIndex = 0
             scope.launch {
                 try {
@@ -113,6 +115,8 @@ private fun BinaApp() {
                     }
                 } catch (error: Exception) {
                     snackbar.showSnackbar("پیش‌نمایش سند باز نشد. فرمت یا دسترسی فایل را بررسی کنید.")
+                } finally {
+                    previewLoading = false
                 }
             }
         }
@@ -130,7 +134,7 @@ private fun BinaApp() {
         if (uri != null && entry != null) runCatching {
             context.contentResolver.openOutputStream(uri)?.use {
                 DocumentExporter.docx(entry, it)
-            } ?: error("Cannot open destination")
+            } ?: error("باز کردن محل ذخیره ممکن نیست.")
         }.onFailure { scope.launch { snackbar.showSnackbar("ذخیرهٔ فایل Word انجام نشد.") } }
     }
 
@@ -197,6 +201,7 @@ private fun BinaApp() {
                                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(doc.name, style = MaterialTheme.typography.titleMedium)
                                     Text(doc.kind.uppercase(), style = MaterialTheme.typography.labelSmall)
+                                    if (previewLoading) { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()); Text("در حال آماده‌سازی پیش‌نمایش…", style = MaterialTheme.typography.bodySmall) }
                                     previewBitmap?.let { bitmap ->
                                         Image(
                                             bitmap = bitmap.asImageBitmap(),
@@ -355,7 +360,7 @@ private fun BinaApp() {
                             progress = 0f
                             scope.launch {
                                 try {
-                                    val modelDirectory = downloader.download(ModelDownloader.MICROSCOPY) { file, done, total ->
+                                    downloader.download(ModelDownloader.MICROSCOPY) { file, done, total ->
                                         if (total > 0) progress = (done.toFloat() / total).coerceIn(0f, 1f)
                                         progressLabel = "دریافت $file · ${done / (1024 * 1024)} مگابایت"
                                     }
