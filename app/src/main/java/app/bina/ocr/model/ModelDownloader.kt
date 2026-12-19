@@ -106,7 +106,7 @@ class ModelDownloader(private val context: Context) {
         ModelValidator.validate(context, dir)
         val marker = File(dir, ".complete")
         marker.writeText("${model.revision}:validated-v2")
-        check(marker.readText() == model.revision) { "Could not verify model installation marker" }
+        check(marker.readText() == "${model.revision}:validated-v2") { "Could not verify model installation marker" }
         dir
     }
 }
