@@ -3,6 +3,7 @@ package app.bina.ocr
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -75,10 +76,17 @@ private fun BinaApp() {
                     uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
+            val displayName = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Document"
+            val mimeType = context.contentResolver.getType(uri)
+            val isPdf = mimeType == "application/pdf" || displayName.endsWith(".pdf", ignoreCase = true)
             val selected = ScanItem(
                 uri,
-                uri.lastPathSegment?.substringAfterLast('/') ?: "Document",
-                uri.lastPathSegment?.substringAfterLast('.', "file") ?: "file"
+                displayName,
+                if (isPdf) "pdf" else mimeType?.substringAfter('/') ?: displayName.substringAfterLast('.', "image")
             )
             currentDocument = selected
             editingEntry = null
