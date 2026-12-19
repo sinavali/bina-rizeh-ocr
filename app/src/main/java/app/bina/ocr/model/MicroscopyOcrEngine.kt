@@ -37,7 +37,7 @@ class MicroscopyOcrEngine(modelDirectory: File, private val singleDetector: Bool
 
     init {
         require(chars.size >= 1600) { "Unexpected Microscopy vocabulary size: ${chars.size}" }
-        require(reader.signatureKeys.containsAll(listOf("w256", "w512", "w1024", "w2048", "w4096"))) {
+        require(reader.signatureKeys.toSet().containsAll(listOf("w256", "w512", "w1024", "w2048", "w4096"))) {
             "Reader signatures are incomplete"
         }
     }
@@ -177,13 +177,13 @@ class MicroscopyOcrEngine(modelDirectory: File, private val singleDetector: Bool
         }
         scaled.recycle()
         ink.rewind()
-        val runner = reader.getSignatureRunner("w$bucket")
-        val outputName = reader.getSignatureOutputs("w$bucket").singleOrNull() ?: return null
+        val signatureKey = "w$bucket"
+        val outputName = reader.getSignatureOutputs(signatureKey).singleOrNull() ?: return null
         val outputTensor = reader.getOutputTensorFromSignature(outputName, "w$bucket")
         val output = ByteBuffer.allocateDirect(outputTensor.numBytes()).order(ByteOrder.nativeOrder())
         val inputs = hashMapOf<String, Any>("args_0" to ink, "args_1" to intArrayOf(scaledWidth))
         val outputs = hashMapOf<String, Any>(outputName to output)
-        runner.run(inputs, outputs)
+        reader.runSignature(inputs, outputs, signatureKey)
         output.rewind()
         val timeSteps = bucket / 4
         var previous = 0
