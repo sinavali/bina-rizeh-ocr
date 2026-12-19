@@ -38,7 +38,7 @@ class DocumentRenderer(private val resolver: ContentResolver) {
             openPdf(uri).use { pdf ->
                 require(pageIndex in 0 until pdf.pageCount) { "PDF page index out of range" }
                 pdf.openPage(pageIndex).use { page ->
-                    val scale = (maxDimension.toFloat() / max(page.width, page.height)).coerceAtMost(1.0f)
+                    val scale = minOf(200f / 72f, maxDimension.toFloat() / max(page.width, page.height))
                     val width = (page.width * scale).roundToInt().coerceAtLeast(1)
                     val height = (page.height * scale).roundToInt().coerceAtLeast(1)
                     Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
