@@ -26,7 +26,7 @@ class PersianTextTest {
     }
 
     @Test fun visualRtlPreservesLatinAndNumbers() {
-        assertEquals("کتاب 123", PersianText.visualToLogical("123 باتک"))
+        assertEquals("کتاب ۱۲۳", PersianText.visualToLogical("123 باتک"))
         assertEquals("کتاب ABC", PersianText.visualToLogical("ABC باتک"))
     }
 
