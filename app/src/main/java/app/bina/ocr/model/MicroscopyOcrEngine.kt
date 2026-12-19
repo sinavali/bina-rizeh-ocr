@@ -1,15 +1,12 @@
 package app.bina.ocr.model
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import org.json.JSONObject
 import org.tensorflow.lite.Interpreter
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -26,6 +23,9 @@ class MicroscopyOcrEngine(modelDirectory: File, private val singleDetector: Bool
     data class Line(val text: String, val confidence: Float, val box: IntArray)
     data class Result(val text: String, val lines: List<Line>, val detector: String)
 
+    private val installationMarker = File(modelDirectory, ".complete").apply {
+        require(isFile && readText().endsWith(":validated-v2")) { "Microscopy model has not been validated" }
+    }
     private val options = Interpreter.Options().setNumThreads(3)
     private val mainDetector = Interpreter(File(modelDirectory, "det_main.tflite"), options)
     private val printDetector = if (singleDetector) null else Interpreter(File(modelDirectory, "det_print.tflite"), options)
@@ -44,13 +44,17 @@ class MicroscopyOcrEngine(modelDirectory: File, private val singleDetector: Bool
 
     fun recognize(source: Bitmap): Result {
         val page = preparePage(source)
-        val main = runBranch(mainDetector, page, 0.30f, 1.6f, "main")
-        val printed = printDetector?.let { runBranch(it, page, 0.20f, 1.9f, "print") }
-        val best = listOfNotNull(main, printed).maxByOrNull { branch ->
-            branch.lines.filter { it.confidence >= 0.5f }.sumOf { it.text.length }
-        } ?: Branch(emptyList(), "main")
-        val accepted = best.lines.filter { it.confidence >= 0.5f && it.text.isNotBlank() }
-        return Result(accepted.joinToString("\n") { it.text }, accepted, best.name)
+        try {
+            val main = runBranch(mainDetector, page, 0.30f, 1.6f, "main")
+            val printed = printDetector?.let { runBranch(it, page, 0.20f, 1.9f, "print") }
+            val best = listOfNotNull(main, printed).maxByOrNull { branch ->
+                branch.lines.filter { it.confidence >= 0.5f }.sumOf { it.text.length }
+            } ?: Branch(emptyList(), "main")
+            val accepted = best.lines.filter { it.confidence >= 0.5f && it.text.isNotBlank() }
+            return Result(accepted.joinToString("\n") { it.text }, accepted, best.name)
+        } finally {
+            if (page !== source && !page.isRecycled) page.recycle()
+        }
     }
 
     private data class Branch(val lines: List<Line>, val name: String)
@@ -205,7 +209,7 @@ class MicroscopyOcrEngine(modelDirectory: File, private val singleDetector: Bool
             }
             previous = bestIndex
         }
-        val logical = decoded.toString().codePoints().toArray().reversed().map { String(Character.toChars(it)) }.joinToString("")
+        val logical = app.bina.ocr.core.PersianText.visualToLogical(decoded.toString())
         val score = if (confidenceCount == 0) 0f else confidence / confidenceCount
         return Line(logical, score, intArrayOf(box.left, box.top, box.right, box.bottom))
     }
