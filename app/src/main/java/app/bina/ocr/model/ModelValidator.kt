@@ -4,11 +4,13 @@ import android.content.Context
 import org.json.JSONObject
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Verifies downloaded LiteRT files are readable and expose the expected tensors. */
 object ModelValidator {
-    fun validate(context: Context, modelDirectory: File) {
+    suspend fun validate(context: Context, modelDirectory: File) = withContext(Dispatchers.IO) {
         val readerFile = File(modelDirectory, "reader.tflite")
         val mainDetectorFile = File(modelDirectory, "det_main.tflite")
         val printDetectorFile = File(modelDirectory, "det_print.tflite")
@@ -54,7 +56,7 @@ object ModelValidator {
             }
         }
         val vocabulary = JSONObject(vocabularyFile.readText())
-        check(vocabulary.optJSONArray("chars")?.length() ?: 0 > 0) {
+        check((vocabulary.optJSONArray("chars")?.length() ?: 0) > 0) {
             "Vocabulary does not contain a chars array"
         }
     }
