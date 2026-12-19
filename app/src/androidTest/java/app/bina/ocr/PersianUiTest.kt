@@ -17,7 +17,7 @@ class PersianUiTest {
     fun scanScreenStartsInPersian() {
         composeRule.onNodeWithText("بینای OCR").assertExists()
         composeRule.onNodeWithText("اسکن تازه").assertExists()
-        composeRule.onNodeWithText("شروع بازشناسی متن").assertExists()
+        composeRule.onNodeWithText("انتخاب تصویر یا PDF").assertExists()
         composeRule.onNodeWithText("مدل‌ها").assertExists()
     }
 }
