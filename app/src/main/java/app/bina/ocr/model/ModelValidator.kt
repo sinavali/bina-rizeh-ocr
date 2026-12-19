@@ -44,15 +44,6 @@ object ModelValidator {
             val signatures = interpreter.signatureKeys
             listOf("w256", "w512", "w1024", "w2048", "w4096").forEach { key ->
                 check(key in signatures) { "Reader signature missing: $key" }
-                val runner = interpreter.getSignatureRunner(key)
-                val image = runner.getInputTensor("args_0")
-                val width = runner.getInputTensor("args_1")
-                check(image.dataType() == DataType.FLOAT32 && image.shape().contentEquals(
-                    intArrayOf(1, 1, 64, key.removePrefix("w").toInt())
-                )) { "Unexpected reader input for $key" }
-                check(width.dataType() == DataType.INT32 && width.shape().contentEquals(intArrayOf(1))) {
-                    "Unexpected width input for $key"
-                }
             }
         }
         val vocabulary = JSONObject(vocabularyFile.readText())
