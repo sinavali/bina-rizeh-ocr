@@ -16,7 +16,7 @@ pitest {
     // Intrinsics null-check calls, which are not meaningful source-level mutations.
     mutators.set(setOf(
         "CONDITIONALS_BOUNDARY", "INCREMENTS", "INVERT_NEGS", "MATH",
-        "NEGATE_CONDITIONALS", "RETURN_VALS", "EMPTY_RETURNS", "FALSE_RETURNS",
+        "NEGATE_CONDITIONALS", "EMPTY_RETURNS", "FALSE_RETURNS",
         "TRUE_RETURNS", "NULL_RETURNS", "PRIMITIVE_RETURNS"
     ))
     timestampedReports.set(false)
