@@ -1,33 +1,34 @@
-# Bina Rizeh OCR
+# بینای OCR
 
-Offline-first Persian document OCR for Android. Native Kotlin/Jetpack Compose client; downloaded model assets and document processing are intended to remain on-device.
+اپلیکیشن اندرویدی آفلاین برای بازشناسی متن فارسی از تصویر و فایل PDF. رابط کاربری با فارسی رایج ایران و چیدمان راست‌به‌چپ طراحی شده است.
 
-> **Rebuild status:** clean implementation from scratch; this is not a Floot source migration. No source archive was available.
->
-> **Licensing:** upstream model repositories specify non-commercial terms (CC BY-NC 4.0 or the Bina Rizeh license). This project targets personal, non-commercial use. Check each upstream license before redistribution.
+## قابلیت‌های پیاده‌سازی‌شده
 
-## Implemented application features
+- انتخاب تصویر و PDF، پیش‌نمایش و جابه‌جایی بین صفحه‌های PDF
+- دریافت مدل میکروسکوپی LiteRT و اعتبارسنجی فایل‌های مدل پیش از نصب
+- اجرای اولیهٔ موتور تشخیص و بازخوانی متن روی دستگاه
+- تبدیل شکل‌های عربی «ي/ى/ك» به نویسه‌های معیار فارسی و تبدیل رقم‌ها به رقم فارسی
+- ویرایش متن، بایگانی محلی و خروجی Markdown و Word
+- ساخت APK آزمایشی با GitHub Actions
 
-- Image import and PDF page rendering with page navigation
-- Microscopy LiteRT model download, structural validation and local installation
-- Initial native Microscopy detector + CTC recognizer integration
-- Editable OCR text, local archive, Markdown and DOCX export
-- Debug APK built by GitHub Actions for direct sideloading
+## محدودهٔ موتور OCR
 
-## Current OCR scope
+در حال حاضر فقط مدل میکروسکوپی موتور بومی اندروید دارد. پیاده‌سازی فعلی هنوز با خط لولهٔ مرجع از نظر هندسهٔ چرخیده، ترتیب ستون‌ها، اصلاح کامل راست‌به‌چپ و حذف موارد تکراری هم‌ارزی‌سنجی نشده است. بنابراین دقت آن هنوز تأییدشده محسوب نمی‌شود.
 
-Microscopy is the only Android OCR runtime currently integrated. Its first native implementation uses axis-aligned connected-component boxes and approximate RTL codepoint reversal; it is not yet parity-tested against the upstream pipeline. Do not treat recognition quality as validated until comparison against reference outputs and physical-device tests are complete.
+مدل‌های ریزه و کوچک هنوز به موتور بومی اندروید تبدیل نشده‌اند و در برنامه غیرفعال نمایش داده می‌شوند.
 
-Rizeh and Koochik are not implemented as Android OCR engines. Their upstream releases are Python pipelines and require their complete processing pipelines to be ported and validated.
+## آزمون‌ها
 
-## Build
+- آزمون‌های واحد برای نرمال‌سازی نویسه‌ها و رقم‌های فارسی
+- آزمون جهش PIT با آستانهٔ پوشش و جهش ۱۰۰٪ برای هستهٔ نرمال‌سازی فارسی
+- ساخت APK پس از عبور آزمون‌ها
 
-JDK 17, Android SDK 35. The **Android Debug APK** workflow builds on pushes to `main` or manual dispatch and uploads an APK artifact for 14 days.
+آستانهٔ ۱۰۰٪ فقط برای کلاس هستهٔ نرمال‌سازی فارسی اعمال می‌شود؛ پوشش کل برنامه یا صحت OCR را تضمین نمی‌کند. آزمون مدل و سنجش کیفیت OCR به نمونه‌سندهای مرجع و اجرای روی دستگاه واقعی نیاز دارد.
 
-## Models
+## ساخت
 
-Pinned model IDs/revisions are in `app/src/main/assets/model-catalog.json`. Microscopy LiteRT is the first Android-native target.
+به JDK 17 و Android SDK 35 نیاز است. گردش‌کار GitHub Actions آزمون‌های واحد، آزمون جهش و ساخت APK را اجرا می‌کند.
 
-## Privacy
+## حریم خصوصی و مجوز
 
-Imported documents, OCR results and archive stay on-device. Hugging Face is contacted only to download model assets. No analytics, cloud OCR, account login or telemetry.
+اسناد واردشده، متن OCR و بایگانی روی دستگاه می‌مانند. اتصال اینترنت فقط برای دریافت مدل لازم است. مجوز مدل میکروسکوپی CC BY-NC 4.0 است؛ استفاده و بازتوزیع باید با شرایط مجوز سازگار باشد.

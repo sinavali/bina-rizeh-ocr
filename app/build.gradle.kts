@@ -2,6 +2,17 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("pl.droidsonroids.pitest") version "0.3.0"
+}
+
+pitest {
+    targetClasses.set(setOf("app.bina.ocr.core.PersianText"))
+    targetTests.set(setOf("app.bina.ocr.core.PersianTextTest"))
+    mutationThreshold.set(100)
+    coverageThreshold.set(100)
+    threads.set(2)
+    outputFormats.set(setOf("HTML", "XML"))
+    timestampedReports.set(false)
 }
 
 android {
@@ -12,8 +23,8 @@ android {
         applicationId = "app.bina.ocr"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildFeatures { compose = true }

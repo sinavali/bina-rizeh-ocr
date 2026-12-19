@@ -8,6 +8,7 @@ object PersianText {
             char == 'ي' || char == 'ى' -> 'ی'
             char == 'ك' -> 'ک'
             char in ARABIC_DIGITS -> PERSIAN_DIGITS[ARABIC_DIGITS.indexOf(char)]
+            char in '0'..'9' -> PERSIAN_DIGITS[char - '0']
             else -> char
         }) }
     }
