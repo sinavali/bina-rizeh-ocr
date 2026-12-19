@@ -11,7 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.bina.ocr.archive.ArchiveEntry
+import app.bina.ocr.archive.ArchiveStore
+import app.bina.ocr.export.DocumentExporter
 import app.bina.ocr.model.ModelDownloader
 import kotlinx.coroutines.launch
 
@@ -36,15 +41,21 @@ private data class ScanItem(val uri: Uri, val name: String, val kind: String)
 private fun BinaApp() {
     val context = LocalContext.current
     val downloader = remember(context) { ModelDownloader(context) }
+    val archiveStore = remember(context) { ArchiveStore(context) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var selectedModel by remember { mutableStateOf("Microscopy · LiteRT") }
     var selectedTab by remember { mutableIntStateOf(0) }
     var currentDocument by remember { mutableStateOf<ScanItem?>(null) }
+    var archiveEntries by remember { mutableStateOf(archiveStore.list()) }
+    var editingEntry by remember { mutableStateOf<ArchiveEntry?>(null) }
+    var editorText by remember { mutableStateOf("") }
+    var editorTitle by remember { mutableStateOf("") }
     var downloading by remember { mutableStateOf(false) }
     var installed by remember { mutableStateOf(downloader.isInstalled(ModelDownloader.MICROSCOPY)) }
     var progress by remember { mutableFloatStateOf(0f) }
     var progressLabel by remember { mutableStateOf("") }
+    var exportEntry by remember { mutableStateOf<ArchiveEntry?>(null) }
 
     val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -58,15 +69,43 @@ private fun BinaApp() {
                 uri.lastPathSegment?.substringAfterLast('/') ?: "Document",
                 uri.lastPathSegment?.substringAfterLast('.', "file") ?: "file"
             )
+            editingEntry = null
+            editorTitle = currentDocument?.name ?: "Untitled"
+            editorText = ""
         }
+    }
+    val saveMarkdown = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+        val entry = exportEntry
+        if (uri != null && entry != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                it.write(DocumentExporter.markdown(entry))
+            } ?: error("Cannot open destination")
+        }.onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "Markdown export failed") } }
+    }
+    val saveDocx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) { uri ->
+        val entry = exportEntry
+        if (uri != null && entry != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.use {
+                DocumentExporter.docx(entry, it)
+            } ?: error("Cannot open destination")
+        }.onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "DOCX export failed") } }
     }
 
     MaterialTheme(colorScheme = lightColorScheme()) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Column { Text("Bina OCR"); Text("Persian document reader", style = MaterialTheme.typography.labelSmall) } },
-                    actions = { IconButton(onClick = { selectedTab = 1 }) { Icon(Icons.Default.Archive, "Archive") } }
+                    title = {
+                        Column {
+                            Text(if (selectedTab == 3) "Text editor" else "Bina OCR")
+                            Text("Persian document reader", style = MaterialTheme.typography.labelSmall)
+                        }
+                    },
+                    actions = {
+                        if (selectedTab != 3) IconButton(onClick = { selectedTab = 1 }) {
+                            Icon(Icons.Default.Archive, "Archive")
+                        }
+                    }
                 )
             },
             snackbarHost = { SnackbarHost(snackbar) },
@@ -113,22 +152,70 @@ private fun BinaApp() {
                                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(doc.name, style = MaterialTheme.typography.titleMedium)
                                     Text(doc.kind.uppercase(), style = MaterialTheme.typography.labelSmall)
-                                    Text("Document selected. Native OCR pipeline is still being implemented.", style = MaterialTheme.typography.bodyMedium)
-                                    Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Run OCR — not ready yet") }
+                                    Text("OCR inference is not enabled yet. You can prepare or correct text manually.", style = MaterialTheme.typography.bodyMedium)
+                                    OutlinedButton(
+                                        onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Edit, null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Open text editor")
+                                    }
                                 }
                             }
                         }
                     }
                     item {
                         Text("Recent documents", style = MaterialTheme.typography.titleLarge)
-                        Text("Completed scans will appear here.", style = MaterialTheme.typography.bodyMedium)
+                        if (archiveEntries.isEmpty()) Text("Completed scans will appear here.", style = MaterialTheme.typography.bodyMedium)
+                        else archiveEntries.take(3).forEach { entry ->
+                            TextButton(onClick = {
+                                editingEntry = entry
+                                editorTitle = entry.title
+                                editorText = entry.text
+                                selectedTab = 3
+                            }) { Text(entry.title) }
+                        }
                     }
                 }
-                1 -> Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Archive", style = MaterialTheme.typography.headlineMedium)
-                    Text("No completed scans yet.")
+                1 -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item { Text("Archive", style = MaterialTheme.typography.headlineMedium) }
+                    if (archiveEntries.isEmpty()) item { Text("No saved documents yet.") }
+                    items(archiveEntries, key = { it.id }) { entry ->
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(entry.title, style = MaterialTheme.typography.titleMedium)
+                                Text("${entry.modelId} · ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.createdAt))}", style = MaterialTheme.typography.labelSmall)
+                                Text(entry.text.take(180), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = {
+                                        editingEntry = entry
+                                        editorTitle = entry.title
+                                        editorText = entry.text
+                                        selectedTab = 3
+                                    }) { Text("Edit") }
+                                    TextButton(onClick = {
+                                        exportEntry = entry
+                                        saveMarkdown.launch("${entry.title}.md")
+                                    }) { Text("Markdown") }
+                                    TextButton(onClick = {
+                                        exportEntry = entry
+                                        saveDocx.launch("${entry.title}.docx")
+                                    }) { Text("DOCX") }
+                                    IconButton(onClick = {
+                                        archiveStore.delete(entry.id)
+                                        archiveEntries = archiveStore.list()
+                                    }) { Icon(Icons.Default.Delete, "Delete") }
+                                }
+                            }
+                        }
+                    }
                 }
-                else -> Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                2 -> Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Model library", style = MaterialTheme.typography.headlineMedium)
                     listOf("Rizeh", "Koochik", "Microscopy · LiteRT").forEach { model ->
                         Card(onClick = { selectedModel = model }) {
@@ -173,6 +260,47 @@ private fun BinaApp() {
                         }
                     ) { Text(if (installed) "Model installed" else if (downloading) "Downloading…" else "Download Microscopy model") }
                     Text("Rizeh and Koochik need native runtime ports before they can run on Android.", style = MaterialTheme.typography.bodySmall)
+                }
+                else -> Column(
+                    Modifier.fillMaxSize().padding(padding).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(editorTitle, style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "OCR engine integration is pending. This editor supports manual text entry and later correction.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = editorText,
+                        onValueChange = { editorText = it },
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        placeholder = { Text("Text will appear here after OCR…") },
+                        minLines = 8
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { selectedTab = 0 }, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                        Button(
+                            enabled = editorText.isNotBlank(),
+                            onClick = {
+                                val existing = editingEntry
+                                val saved = if (existing == null) {
+                                    archiveStore.create(
+                                        editorTitle.ifBlank { "Untitled" },
+                                        currentDocument?.uri?.toString().orEmpty(),
+                                        editorText,
+                                        selectedModel
+                                    )
+                                } else {
+                                    existing.copy(title = editorTitle, text = editorText).also(archiveStore::save)
+                                }
+                                archiveEntries = archiveStore.list()
+                                editingEntry = saved
+                                scope.launch { snackbar.showSnackbar("Saved to this device.") }
+                                selectedTab = 1
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Save to archive") }
+                    }
                 }
             }
         }
