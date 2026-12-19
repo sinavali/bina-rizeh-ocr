@@ -8,7 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
@@ -18,7 +17,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.bina.ocr.model.ModelDownloader
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -33,22 +34,30 @@ private data class ScanItem(val uri: Uri, val name: String, val kind: String)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BinaApp() {
+    val context = LocalContext.current
+    val downloader = remember(context) { ModelDownloader(context) }
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
     var selectedModel by remember { mutableStateOf("Microscopy · LiteRT") }
     var selectedTab by remember { mutableIntStateOf(0) }
     var currentDocument by remember { mutableStateOf<ScanItem?>(null) }
-    var notice by remember { mutableStateOf("Choose a document to begin.") }
-    var output by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    val pickDocument = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    var downloading by remember { mutableStateOf(false) }
+    var installed by remember { mutableStateOf(downloader.isInstalled(ModelDownloader.MICROSCOPY)) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var progressLabel by remember { mutableStateOf("") }
+
+    val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-            runCatching { /* SAF grants persistable access when supported. */ }
-            currentDocument = ScanItem(uri, uri.lastPathSegment ?: "Document", uri.lastPathSegment?.substringAfterLast('.', "file") ?: "file")
-            output = ""
-            notice = "Document selected. OCR runtime integration is the next implementation milestone."
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            currentDocument = ScanItem(
+                uri,
+                uri.lastPathSegment?.substringAfterLast('/') ?: "Document",
+                uri.lastPathSegment?.substringAfterLast('.', "file") ?: "file"
+            )
         }
     }
 
@@ -77,19 +86,22 @@ private fun BinaApp() {
                 ) {
                     item {
                         Text("New scan", style = MaterialTheme.typography.headlineMedium)
-                        Text("Import a photo or PDF. Your documents remain on this device.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Import a photo or PDF. Documents stay on this device.", style = MaterialTheme.typography.bodyMedium)
                     }
                     item {
                         Card {
-                            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Selected model", style = MaterialTheme.typography.titleMedium)
                                 Text(selectedModel, style = MaterialTheme.typography.bodyLarge)
-                                Text("Accuracy-first processing • Offline after model installation", style = MaterialTheme.typography.bodySmall)
+                                Text(if (installed) "Microscopy model installed" else "Download the model once to use it offline.", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                     item {
-                        OutlinedButton(onClick = { pickDocument.launch(arrayOf("image/*", "application/pdf")) }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                        OutlinedButton(
+                            onClick = { pickDocument.launch(arrayOf("image/*", "application/pdf")) },
+                            modifier = Modifier.fillMaxWidth().height(64.dp)
+                        ) {
                             Icon(Icons.Default.Add, null)
                             Spacer(Modifier.width(8.dp))
                             Text("Choose image or PDF")
@@ -101,8 +113,8 @@ private fun BinaApp() {
                                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(doc.name, style = MaterialTheme.typography.titleMedium)
                                     Text(doc.kind.uppercase(), style = MaterialTheme.typography.labelSmall)
-                                    Text(notice, style = MaterialTheme.typography.bodyMedium)
-                                    Button(onClick = { scope.launch { snackbar.showSnackbar("OCR is not enabled until the native model pipeline is integrated.") } }, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Run OCR — integration in progress") }
+                                    Text("Document selected. Native OCR pipeline is still being implemented.", style = MaterialTheme.typography.bodyMedium)
+                                    Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Run OCR — not ready yet") }
                                 }
                             }
                         }
@@ -125,12 +137,42 @@ private fun BinaApp() {
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(model, style = MaterialTheme.typography.titleMedium)
-                                    Text(if (model.startsWith("Microscopy")) "LiteRT model • native target" else "Python reference • Android port pending", style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        if (model.startsWith("Microscopy")) "LiteRT · model download available" else "Python reference · Android port pending",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
                                 }
                             }
                         }
                     }
-                    Text("Model downloads and verified installation will be added before enabling inference.", style = MaterialTheme.typography.bodySmall)
+                    Text(if (installed) "Microscopy is installed and available offline." else "Microscopy model files are downloaded from the pinned Hugging Face revision.", style = MaterialTheme.typography.bodySmall)
+                    if (downloading) {
+                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                        Text(progressLabel, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Button(
+                        enabled = !downloading && !installed,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            downloading = true
+                            progress = 0f
+                            scope.launch {
+                                try {
+                                    downloader.download(ModelDownloader.MICROSCOPY) { file, done, total ->
+                                        if (total > 0) progress = (done.toFloat() / total).coerceIn(0f, 1f)
+                                        progressLabel = "$file · ${done / (1024 * 1024)} MB"
+                                    }
+                                    installed = true
+                                    snackbar.showSnackbar("Microscopy model installed.")
+                                } catch (error: Exception) {
+                                    snackbar.showSnackbar(error.message ?: "Model download failed.")
+                                } finally {
+                                    downloading = false
+                                }
+                            }
+                        }
+                    ) { Text(if (installed) "Model installed" else if (downloading) "Downloading…" else "Download Microscopy model") }
+                    Text("Rizeh and Koochik need native runtime ports before they can run on Android.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
