@@ -38,6 +38,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.tensorflow:tensorflow-lite:2.17.0")
-    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
     debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")
 }
