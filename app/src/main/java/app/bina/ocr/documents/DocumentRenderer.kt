@@ -18,8 +18,8 @@ import kotlin.math.roundToInt
 class DocumentRenderer(private val resolver: ContentResolver) {
     suspend fun renderImage(uri: Uri, maxDimension: Int = 2200): Bitmap = withContext(Dispatchers.IO) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: error("Cannot open selected image")
+        val boundsStream = resolver.openInputStream(uri) ?: error("Cannot open selected image")
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
         require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Unsupported or corrupt image" }
 
         val orientation = resolver.openInputStream(uri)?.use { stream ->
