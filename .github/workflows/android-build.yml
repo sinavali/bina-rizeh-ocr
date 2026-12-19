@@ -40,6 +40,13 @@ jobs:
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Run mutation tests (100% threshold for Persian text core)
         run: gradle --no-daemon :app:pitestDebug
+      - name: Upload PIT mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitest-report
+          path: app/build/reports/pitest/debug
+          if-no-files-found: warn
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Upload APK

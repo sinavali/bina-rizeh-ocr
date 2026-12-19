@@ -6,6 +6,7 @@ class PersianTextTest {
  @Test fun kaf() { assertEquals("کتاب", PersianText.normalize("كتاب")) }
  @Test fun digits() { assertEquals("۱۲۳۴۵۶۷۸۹۰", PersianText.normalize("١٢٣٤٥٦٧٨٩٠")) }
  @Test fun convertsWesternDigitsToPersianDigits() { assertEquals("۰۱۲۳۴۵۶۷۸۹", PersianText.normalize("0123456789")) }
+ @Test fun mapsAllDigitBoundariesAndPersianLetterVariants() { assertEquals("۰۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶۷۸۹یک", PersianText.normalize("٠١٢٣٤٥٦٧٨٩0123456789يىك")) }
  @Test fun preservesPersianLatinAndPunctuation() { val v="سلام Tehran ۱۲۳، test!"; assertEquals(v, PersianText.normalize(v)) }
  @Test fun idempotent() { val v=PersianText.normalize("علي كتاب ١٢"); assertEquals(v, PersianText.normalize(v)) }
  @Test fun empty() { assertEquals("", PersianText.normalize("")) }
