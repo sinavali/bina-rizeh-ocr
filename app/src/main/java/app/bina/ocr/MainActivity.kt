@@ -33,6 +33,10 @@ import app.bina.ocr.export.DocumentExporter
 import app.bina.ocr.documents.DocumentRenderer
 import app.bina.ocr.model.ModelDownloader
 import app.bina.ocr.model.ModelValidator
+import app.bina.ocr.model.MicroscopyOcrEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -64,6 +68,7 @@ private fun BinaApp() {
     var editorText by remember { mutableStateOf("") }
     var editorTitle by remember { mutableStateOf("") }
     var downloading by remember { mutableStateOf(false) }
+    var ocrRunning by remember { mutableStateOf(false) }
     var installed by remember { mutableStateOf(downloader.isInstalled(ModelDownloader.MICROSCOPY)) }
     var progress by remember { mutableFloatStateOf(0f) }
     var progressLabel by remember { mutableStateOf("") }
@@ -221,7 +226,36 @@ private fun BinaApp() {
                                             ) { Text("Next") }
                                         }
                                     }
-                                    Text("OCR inference is not enabled yet. You can prepare or correct text manually.", style = MaterialTheme.typography.bodyMedium)
+                                    Button(
+                                        enabled = installed && !ocrRunning && previewBitmap != null,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = {
+                                            val bitmap = previewBitmap
+                                            if (bitmap != null) {
+                                                ocrRunning = true
+                                                scope.launch {
+                                                    try {
+                                                        val result = withContext(Dispatchers.IO) {
+                                                            MicroscopyOcrEngine(
+                                                                File(File(context.filesDir, "models"), "microscopy"),
+                                                                singleDetector = false
+                                                            ).use { it.recognize(bitmap) }
+                                                        }
+                                                        editorTitle = doc.name
+                                                        editorText = result.text
+                                                        editingEntry = null
+                                                        selectedTab = 3
+                                                        snackbar.showSnackbar("Recognized " + result.lines.size + " lines with " + result.detector + " detector.")
+                                                    } catch (error: Exception) {
+                                                        snackbar.showSnackbar(error.message ?: "OCR failed.")
+                                                    } finally {
+                                                        ocrRunning = false
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ) { Text(if (ocrRunning) "Recognizing…" else "Run OCR") }
+                                    if (!installed) Text("Download Microscopy in Models before running OCR.", style = MaterialTheme.typography.bodySmall)
                                     OutlinedButton(
                                         onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
                                         modifier = Modifier.fillMaxWidth()
