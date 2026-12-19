@@ -26,6 +26,7 @@ import app.bina.ocr.archive.ArchiveEntry
 import app.bina.ocr.archive.ArchiveStore
 import app.bina.ocr.export.DocumentExporter
 import app.bina.ocr.model.ModelDownloader
+import app.bina.ocr.model.ModelValidator
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -246,12 +247,13 @@ private fun BinaApp() {
                             progress = 0f
                             scope.launch {
                                 try {
-                                    downloader.download(ModelDownloader.MICROSCOPY) { file, done, total ->
+                                    val modelDirectory = downloader.download(ModelDownloader.MICROSCOPY) { file, done, total ->
                                         if (total > 0) progress = (done.toFloat() / total).coerceIn(0f, 1f)
                                         progressLabel = "$file · ${done / (1024 * 1024)} MB"
                                     }
+                                    ModelValidator.validate(context, modelDirectory)
                                     installed = true
-                                    snackbar.showSnackbar("Microscopy model installed.")
+                                    snackbar.showSnackbar("Microscopy model downloaded and validated.")
                                 } catch (error: Exception) {
                                     snackbar.showSnackbar(error.message ?: "Model download failed.")
                                 } finally {
