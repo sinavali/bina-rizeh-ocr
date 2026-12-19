@@ -67,7 +67,7 @@ class ArchiveStore(context: Context) {
             })
         }
         check(preferences.edit().putString(KEY, array.toString()).commit()) {
-            "Could not save local archive"
+            "ذخیرهٔ بایگانی روی دستگاه انجام نشد."
         }
     }
 

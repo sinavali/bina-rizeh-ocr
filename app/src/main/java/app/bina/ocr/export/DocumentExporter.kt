@@ -8,7 +8,7 @@ import java.util.zip.ZipOutputStream
 
 object DocumentExporter {
     fun markdown(entry: ArchiveEntry): String =
-        "# ${entry.title}\n\nModel: ${entry.modelId}\n\n${entry.text}\n"
+        "# ${entry.title}\n\nمدل: ${entry.modelId}\n\n${entry.text}\n"
 
     /** Creates a minimal standards-compliant DOCX package with escaped UTF-8 text. */
     fun docx(entry: ArchiveEntry, output: OutputStream) {
@@ -30,7 +30,7 @@ object DocumentExporter {
             zip.putNextEntry(ZipEntry("word/document.xml"))
             val paragraphs = (listOf(entry.title, "Model: ${entry.modelId}") + entry.text.split('\n'))
                 .joinToString("") { line ->
-                    "<w:p><w:r><w:t xml:space=\"preserve\">${escapeXml(line)}</w:t></w:r></w:p>"
+                    "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">${escapeXml(line)}</w:t></w:r></w:p>"
                 }
             val xml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
