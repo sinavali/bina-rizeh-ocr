@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "rizeh",
+      "name": "Rizeh",
+      "repository": "Reza2kn/Bina-0.4-Rizeh",
+      "revision": "d1b625e15925f794d2f3b3f6ed4590f44e850da2",
+      "runtime": "python-reference",
+      "license": "Bina-0.4-Rizeh license",
+      "androidReady": false,
+      "note": "Full page pipeline depends on Surya layout, detector and specialist readers; not a native Android package."
+    },
+    {
+      "id": "koochik",
+      "name": "Koochik",
+      "repository": "Reza2kn/Bina-0.4-Koochik",
+      "revision": "0ee04d1b6d5ef8837b38148840590833fa43e992",
+      "runtime": "python-reference",
+      "license": "Upstream repository license",
+      "androidReady": false,
+      "note": "Upstream Python pipeline; native Android runtime integration remains required."
+    },
+    {
+      "id": "microscopy",
+      "name": "Microscopy · LiteRT",
+      "repository": "Reza2kn/Bina-0.4-Microscopy-LiteRT",
+      "revision": "89989479f5c0652ae40c7472e730711de2d433f0",
+      "runtime": "litert",
+      "license": "CC-BY-NC-4.0",
+      "androidReady": true,
+      "files": [
+        {"name":"reader.tflite","bytes":34603008},
+        {"name":"det_main.tflite","bytes":3460300},
+        {"name":"det_print.tflite","bytes":3460300},
+        {"name":"vocab.json","bytes":65536}
+      ]
+    }
+  ]
+}
