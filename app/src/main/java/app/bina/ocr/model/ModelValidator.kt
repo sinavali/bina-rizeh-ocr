@@ -45,8 +45,8 @@ object ModelValidator {
             listOf("w256", "w512", "w1024", "w2048", "w4096").forEach { key ->
                 check(key in signatures) { "Reader signature missing: $key" }
                 val width = key.removePrefix("w").toInt()
-                val inputs = interpreter.getSignatureInputs(key)
-                val outputs = interpreter.getSignatureOutputs(key)
+                val inputs = interpreter.getSignatureInputs(key).toSet()
+                val outputs = interpreter.getSignatureOutputs(key).toList()
                 check(inputs.containsAll(listOf("args_0", "args_1"))) { "Reader inputs missing for $key" }
                 check(outputs.size == 1) { "Unexpected reader outputs for $key" }
                 val image = interpreter.getInputTensorFromSignature("args_0", key)

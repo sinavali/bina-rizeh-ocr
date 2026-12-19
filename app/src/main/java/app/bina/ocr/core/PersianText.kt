@@ -23,13 +23,13 @@ object PersianText {
             val type = Character.getType(codePoint)
             val bidi = Character.getDirectionality(codePoint)
             val direction = when {
-                type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK ||
-                    type == Character.ENCLOSING_MARK -> previousDirection
-                bidi == Character.DIRECTIONALITY_RIGHT_TO_LEFT.toInt() ||
-                    bidi == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC.toInt() -> 1
-                bidi == Character.DIRECTIONALITY_LEFT_TO_RIGHT.toInt() ||
-                    bidi == Character.DIRECTIONALITY_EUROPEAN_NUMBER.toInt() ||
-                    bidi == Character.DIRECTIONALITY_ARABIC_NUMBER.toInt() -> 0
+                type == Character.NON_SPACING_MARK.toInt() || type == Character.COMBINING_SPACING_MARK.toInt() ||
+                    type == Character.ENCLOSING_MARK.toInt() -> previousDirection
+                bidi == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+                    bidi == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> 1
+                bidi == Character.DIRECTIONALITY_LEFT_TO_RIGHT ||
+                    bidi == Character.DIRECTIONALITY_EUROPEAN_NUMBER ||
+                    bidi == Character.DIRECTIONALITY_ARABIC_NUMBER -> 0
                 else -> 2
             }
             if (runs.lastOrNull()?.direction != direction) runs += Run(direction, StringBuilder())
