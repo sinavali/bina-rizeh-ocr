@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -121,8 +122,8 @@ private fun BinaApp() {
         if (uri != null && entry != null) runCatching {
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
                 it.write(DocumentExporter.markdown(entry))
-            } ?: error("Cannot open destination")
-        }.onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "Markdown export failed") } }
+            } ?: error("باز کردن محل ذخیره ممکن نیست.")
+        }.onFailure { scope.launch { snackbar.showSnackbar("ذخیرهٔ فایل Markdown انجام نشد.") } }
     }
     val saveDocx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) { uri ->
         val entry = exportEntry
@@ -130,23 +131,24 @@ private fun BinaApp() {
             context.contentResolver.openOutputStream(uri)?.use {
                 DocumentExporter.docx(entry, it)
             } ?: error("Cannot open destination")
-        }.onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "Word export failed") } }
+        }.onFailure { scope.launch { snackbar.showSnackbar("ذخیرهٔ فایل Word انجام نشد.") } }
     }
 
-    MaterialTheme(colorScheme = lightColorScheme()) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF245B4A), onPrimary = Color.White, secondary = Color(0xFFB36B3C), background = Color(0xFFF7F5F0), surface = Color.White, onSurface = Color(0xFF20231F))) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
                     title = {
                         Column {
-                            Text(if (selectedTab == 3) "ویرایش متن" else "Bina OCR")
+                            Text(if (selectedTab == 3) "ویرایش متن" else "بینای OCR")
                             Text("استخراج متن فارسی از تصویر و PDF", style = MaterialTheme.typography.labelSmall)
                         }
                     },
                     actions = {
                         if (selectedTab != 3) IconButton(onClick = { selectedTab = 1 }) {
-                            Icon(Icons.Default.Archive, "بایگانی")
+                            Icon(Icons.Default.Archive, contentDescription = "رفتن به بایگانی")
                         }
                     }
                 )
@@ -154,9 +156,9 @@ private fun BinaApp() {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.DocumentScanner, null) }, label = { Text("اسکن") })
-                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Archive, null) }, label = { Text("بایگانی") })
-                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("مدل‌ها") })
+                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.DocumentScanner, contentDescription = "اسکن") }, label = { Text("اسکن") })
+                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Archive, contentDescription = "بایگانی") }, label = { Text("بایگانی") })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Settings, contentDescription = "مدل‌ها") }, label = { Text("مدل‌ها") })
                 }
             }
         ) { padding ->
@@ -184,7 +186,7 @@ private fun BinaApp() {
                             onClick = { pickDocument.launch(arrayOf("image/*", "application/pdf")) },
                             modifier = Modifier.fillMaxWidth().height(64.dp)
                         ) {
-                            Icon(Icons.Default.Add, null)
+                            Icon(Icons.Default.Add, contentDescription = "افزودن سند")
                             Spacer(Modifier.width(8.dp))
                             Text("انتخاب تصویر یا PDF")
                         }
@@ -215,7 +217,7 @@ private fun BinaApp() {
                                                     }
                                                 }
                                             ) { Text("قبلی") }
-                                            Text("Page ${pdfPageIndex + 1} of $pdfPageCount", style = MaterialTheme.typography.labelMedium)
+                                            Text(app.bina.ocr.core.PersianText.normalize("صفحه ${pdfPageIndex + 1} از $pdfPageCount"), style = MaterialTheme.typography.labelMedium)
                                             TextButton(
                                                 enabled = pdfPageIndex < pdfPageCount - 1,
                                                 onClick = {
@@ -249,7 +251,7 @@ private fun BinaApp() {
                                                         selectedTab = 3
                                                         snackbar.showSnackbar("${result.lines.size} سطر با موتور ${if (result.detector == "main") "اصلی" else "چاپی"} بازشناسی شد.")
                                                     } catch (error: Exception) {
-                                                        snackbar.showSnackbar(error.message ?: "بازشناسی متن انجام نشد. مدل و فایل انتخاب‌شده را بررسی کنید.")
+                                                        snackbar.showSnackbar("بازشناسی متن انجام نشد. دوباره تلاش کنید یا فایل دیگری انتخاب کنید.")
                                                     } finally {
                                                         ocrRunning = false
                                                     }
@@ -264,7 +266,7 @@ private fun BinaApp() {
                                         onClick = { editorTitle = doc.name; editorText = ""; editingEntry = null; selectedTab = 3 },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Icon(Icons.Default.Edit, null)
+                                        Icon(Icons.Default.Edit, contentDescription = "ویرایش متن")
                                         Spacer(Modifier.width(8.dp))
                                         Text("باز کردن ویرایشگر متن")
                                     }
@@ -316,7 +318,7 @@ private fun BinaApp() {
                                     IconButton(onClick = {
                                         archiveStore.delete(entry.id)
                                         archiveEntries = archiveStore.list()
-                                    }) { Icon(Icons.Default.Delete, "حذف") }
+                                    }) { Icon(Icons.Default.Delete, contentDescription = "حذف سند") }
                                 }
                             }
                         }
@@ -328,7 +330,7 @@ private fun BinaApp() {
                         val available = model.startsWith("میکروسکوپی")
                         Card(onClick = { if (available) selectedModel = model }, enabled = available) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = selectedModel == model, onClick = { selectedModel = model })
+                                RadioButton(selected = selectedModel == model, onClick = { if (available) selectedModel = model }, enabled = available)
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(model, style = MaterialTheme.typography.titleMedium)
@@ -360,7 +362,7 @@ private fun BinaApp() {
                                     installed = true
                                     snackbar.showSnackbar("مدل میکروسکوپی دریافت و اعتبارسنجی شد.")
                                 } catch (error: Exception) {
-                                    snackbar.showSnackbar(error.message ?: "دریافت مدل ناموفق بود. اتصال اینترنت و فضای ذخیره‌سازی را بررسی کنید.")
+                                    snackbar.showSnackbar("دریافت یا اعتبارسنجی مدل ناموفق بود. اتصال اینترنت و فضای ذخیره‌سازی را بررسی کنید.")
                                 } finally {
                                     downloading = false
                                 }
